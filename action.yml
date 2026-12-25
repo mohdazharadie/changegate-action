@@ -56,7 +56,7 @@ inputs:
   security_scan_passed:
     description: "Whether the security scan passed ('true' or 'false')"
     required: false
-    default: "true"
+    default: "false"
   security_scan_critical_vulns:
     description: "Number of critical vulnerabilities reported by security scanner"
     required: false
@@ -96,11 +96,11 @@ inputs:
   unit_tests_passed:
     description: "Whether automated unit tests passed ('true' or 'false')"
     required: false
-    default: "true"
+    default: "false"
   sast_passed:
     description: "Whether SAST security scan passed ('true' or 'false')"
     required: false
-    default: "true"
+    default: "false"
   target_frameworks:
     description: "Comma-separated compliance frameworks (ISO_27001_2022,SOC2_TSC,BNM_RMIT,EU_DORA)"
     required: false
@@ -128,7 +128,7 @@ inputs:
   cluster_or_region:
     description: "Target cluster or cloud region"
     required: false
-    default: "ap-southeast-1"
+    default: "asia-southeast1"
 
 outputs:
   change_id:
@@ -163,6 +163,11 @@ runs:
         INPUT_SERVICE_ID: ${{ inputs.service_id }}
         INPUT_AFFECTED_SERVICES: ${{ inputs.affected_services }}
         INPUT_LINKED_INCIDENT_ID: ${{ inputs.linked_incident_id }}
+        INPUT_TICKET_ID: ${{ inputs.ticket_id }}
+        INPUT_EMERGENCY_REASON: ${{ inputs.emergency_reason }}
+        INPUT_SECURITY_SCAN_TOOL: ${{ inputs.security_scan_tool }}
+        INPUT_SECURITY_SCAN_PASSED: ${{ inputs.security_scan_passed }}
+        INPUT_SECURITY_SCAN_CRITICAL_VULNS: ${{ inputs.security_scan_critical_vulns }}
         INPUT_AUTHOR_ID: ${{ inputs.author_id }}
         INPUT_AUTHOR_EMAIL: ${{ inputs.author_email }}
         INPUT_PR_REVIEWERS: ${{ inputs.pr_reviewers }}
