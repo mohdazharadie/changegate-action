@@ -1,0 +1,183 @@
+name: "ChangeGate ITIL 4 & Compliance Gate"
+description: "Automated ITIL 4 Change Enablement, Segregation of Duties (SoD), Freeze Window & Audit Evidence Gate (ISO 27001, SOC 2, BNM RMiT, EU DORA)."
+author: "ChangeGate"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  api_url:
+    description: "ChangeGate API base URL"
+    required: false
+    default: "https://api.changegate.dev"
+  api_key:
+    description: "ChangeGate pipeline X-API-Key secret"
+    required: true
+  mode:
+    description: "Execution mode: 'gate' (pre-deploy check), 'record-deployment' (post-deploy log), or 'full'"
+    required: false
+    default: "gate"
+  title:
+    description: "Human-readable summary of the software change"
+    required: false
+    default: ""
+  change_type:
+    description: "ITIL 4 classification: standard, normal, or emergency"
+    required: false
+    default: "standard"
+  environment:
+    description: "Target runtime environment: development, staging, uat, or production"
+    required: false
+    default: "production"
+  service_id:
+    description: "Primary service / Configuration Item identifier"
+    required: false
+    default: "svc_app"
+  affected_services:
+    description: "Comma-separated list of services in the blast radius"
+    required: false
+    default: ""
+  linked_incident_id:
+    description: "Incident ID (required when change_type is emergency)"
+    required: false
+    default: ""
+  ticket_id:
+    description: "Optional business change ticket ID (Jira, Linear, ServiceNow)"
+    required: false
+    default: ""
+  emergency_reason:
+    description: "Justification for break-glass deployment (required when change_type is emergency)"
+    required: false
+    default: ""
+  security_scan_tool:
+    description: "Optional vulnerability scanner tool name (e.g., trivy, snyk, semgrep)"
+    required: false
+    default: ""
+  security_scan_passed:
+    description: "Whether the security scan passed ('true' or 'false')"
+    required: false
+    default: "true"
+  security_scan_critical_vulns:
+    description: "Number of critical vulnerabilities reported by security scanner"
+    required: false
+    default: "0"
+  author_id:
+    description: "Immutable author user ID (defaults to GITHUB_ACTOR)"
+    required: false
+    default: ""
+  author_email:
+    description: "Author email address"
+    required: false
+    default: ""
+  pr_reviewers:
+    description: "Comma-separated distinct reviewer user IDs who approved the PR"
+    required: false
+    default: ""
+  artifact_digest:
+    description: "Immutable container or build SHA-256 digest"
+    required: false
+    default: ""
+  rollback_strategy:
+    description: "Rollback strategy: revert_image_tag, feature_flag_disable, blue_green_switchback, backward_compatible_migration"
+    required: false
+    default: "revert_image_tag"
+  previous_version:
+    description: "Known-good previous release tag"
+    required: false
+    default: "previous-stable"
+  estimated_recovery_minutes:
+    description: "Estimated rollback recovery time in minutes (<= 120 for BNM RMiT production)"
+    required: false
+    default: "5"
+  rollback_instructions:
+    description: "Step-by-step rollback runbook instructions"
+    required: false
+    default: "Revert deployment image tag to previous stable version and verify /v1/health."
+  unit_tests_passed:
+    description: "Whether automated unit tests passed ('true' or 'false')"
+    required: false
+    default: "true"
+  sast_passed:
+    description: "Whether SAST security scan passed ('true' or 'false')"
+    required: false
+    default: "true"
+  target_frameworks:
+    description: "Comma-separated compliance frameworks (ISO_27001_2022,SOC2_TSC,BNM_RMIT,EU_DORA)"
+    required: false
+    default: "ISO_27001_2022,SOC2_TSC,BNM_RMIT"
+  database_migration_included:
+    description: "Whether change alters database schema"
+    required: false
+    default: "false"
+  pii_schema_touched:
+    description: "Whether change touches regulated PII/customer data tables"
+    required: false
+    default: "false"
+  change_id:
+    description: "Existing Change ID (for mode: record-deployment)"
+    required: false
+    default: ""
+  gate_token:
+    description: "Signed gate_token issued by gate step (for mode: record-deployment)"
+    required: false
+    default: ""
+  deployment_status:
+    description: "Deployment outcome: started, succeeded, failed, or rolled_back"
+    required: false
+    default: "succeeded"
+  cluster_or_region:
+    description: "Target cluster or cloud region"
+    required: false
+    default: "ap-southeast-1"
+
+outputs:
+  change_id:
+    description: "Registered ChangeGate RFC identifier (chg_...)"
+    value: ${{ steps.changegate.outputs.change_id }}
+  decision:
+    description: "Policy evaluation decision (AUTO_APPROVED, EXPEDITED_APPROVED, APPROVAL_REQUIRED, REJECTED)"
+    value: ${{ steps.changegate.outputs.decision }}
+  risk_score:
+    description: "Calculated ITIL 4 risk score (0-100)"
+    value: ${{ steps.changegate.outputs.risk_score }}
+  gate_token:
+    description: "Masked short-lived deployment authorization token"
+    value: ${{ steps.changegate.outputs.gate_token }}
+  audit_hash:
+    description: "SHA-256 ledger hash chaining this change event"
+    value: ${{ steps.changegate.outputs.audit_hash }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Execute ChangeGate Compliance Gate
+      id: changegate
+      shell: bash
+      env:
+        INPUT_API_URL: ${{ inputs.api_url }}
+        INPUT_API_KEY: ${{ inputs.api_key }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_CHANGE_TYPE: ${{ inputs.change_type }}
+        INPUT_ENVIRONMENT: ${{ inputs.environment }}
+        INPUT_SERVICE_ID: ${{ inputs.service_id }}
+        INPUT_AFFECTED_SERVICES: ${{ inputs.affected_services }}
+        INPUT_LINKED_INCIDENT_ID: ${{ inputs.linked_incident_id }}
+        INPUT_AUTHOR_ID: ${{ inputs.author_id }}
+        INPUT_AUTHOR_EMAIL: ${{ inputs.author_email }}
+        INPUT_PR_REVIEWERS: ${{ inputs.pr_reviewers }}
+        INPUT_ARTIFACT_DIGEST: ${{ inputs.artifact_digest }}
+        INPUT_ROLLBACK_STRATEGY: ${{ inputs.rollback_strategy }}
+        INPUT_PREVIOUS_VERSION: ${{ inputs.previous_version }}
+        INPUT_ESTIMATED_RECOVERY_MINUTES: ${{ inputs.estimated_recovery_minutes }}
+        INPUT_ROLLBACK_INSTRUCTIONS: ${{ inputs.rollback_instructions }}
+        INPUT_UNIT_TESTS_PASSED: ${{ inputs.unit_tests_passed }}
+        INPUT_SAST_PASSED: ${{ inputs.sast_passed }}
+        INPUT_TARGET_FRAMEWORKS: ${{ inputs.target_frameworks }}
+        INPUT_DATABASE_MIGRATION_INCLUDED: ${{ inputs.database_migration_included }}
+        INPUT_PII_SCHEMA_TOUCHED: ${{ inputs.pii_schema_touched }}
+        INPUT_CHANGE_ID: ${{ inputs.change_id }}
+        INPUT_GATE_TOKEN: ${{ inputs.gate_token }}
+        INPUT_DEPLOYMENT_STATUS: ${{ inputs.deployment_status }}
+        INPUT_CLUSTER_OR_REGION: ${{ inputs.cluster_or_region }}
+      run: python3 "${{ github.action_path }}/changegate_cli.py"
