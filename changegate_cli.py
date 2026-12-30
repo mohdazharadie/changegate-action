@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -158,7 +159,11 @@ def run_cli(env: dict[str, str] | None = None, http_fn: HttpFn = default_http_ca
         return 1
     print(f"::add-mask::{api_key}")
 
-    run_prefix = f"ghrun-{cfg.get('GITHUB_RUN_ID', uuid.uuid4().hex[:10])}-{cfg.get('GITHUB_RUN_ATTEMPT', '1')}"
+    job_id = re.sub(r"[^a-zA-Z0-9_-]+", "-", cfg.get("GITHUB_JOB", "job")).strip("-") or "job"
+
+    svc_slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", cfg.get("INPUT_SERVICE_ID", "svc")).strip("-") or "svc"
+
+    run_prefix = f"ghrun-{cfg.get('GITHUB_RUN_ID', 'local')}-{cfg.get('GITHUB_RUN_ATTEMPT', '1')}-{job_id}-{svc_slug}"
 
     if mode in ("gate", "full"):
         create_body = build_create_payload(cfg)
