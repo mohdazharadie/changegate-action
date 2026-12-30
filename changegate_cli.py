@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import re
 import sys
 import urllib.error
@@ -235,11 +236,70 @@ def run_cli(env: dict[str, str] | None = None, http_fn: HttpFn = default_http_ca
         )
 
         if decision == "APPROVAL_REQUIRED":
+            wait_enabled = cfg.get("INPUT_WAIT_FOR_APPROVAL", "false").strip().lower() in ("1", "true", "yes")
+            if not wait_enabled:
+                print(
+                    f"::warning::Change {change_id} requires human CAB approval (risk_score={risk_score}). "
+                    "Approve via ChangeGate Console or POST /v1/changes/{change_id}/approvals."
+                )
+                return 2
+            timeout_s = max(10, int(cfg.get("INPUT_APPROVAL_TIMEOUT_SECONDS", "600") or "600"))
+            poll_s = max(2, int(cfg.get("INPUT_APPROVAL_POLL_INTERVAL_SECONDS", "5") or "5"))
             print(
-                f"::warning::Change {change_id} requires human CAB approval (risk_score={risk_score}). "
-                "Approve via ChangeGate Console or POST /v1/changes/{change_id}/approvals."
+                f"::notice::Change {change_id} requires CAB approval (risk_score={risk_score}). "
+                f"Waiting up to {timeout_s}s for decision in ChangeGate Console (polling every {poll_s}s)...",
+                flush=True,
             )
-            return 2
+            deadline = time.monotonic() + timeout_s
+            approved_state = None
+            while time.monotonic() < deadline:
+                time.sleep(poll_s)
+                st_poll, res_poll = http_fn(
+                    "GET",
+                    f"{api_url}/v1/changes/{change_id}",
+                    api_key,
+                    None,
+                    None,
+                )
+                if st_poll != 200:
+                    continue
+                cur_state = res_poll.get("state", "")
+                if cur_state in ("APPROVED", "AUTO_APPROVED", "EXPEDITED_APPROVED"):
+                    approved_state = cur_state
+                    break
+                if cur_state in ("REJECTED", "CANCELLED"):
+                    print(f"::error::Change {change_id} was {cur_state} in ChangeGate Console.", flush=True)
+                    return 1
+                remaining = max(0, int(deadline - time.monotonic()))
+                print(f"Still awaiting CAB approval for {change_id} (state={cur_state}, {remaining}s left)...", flush=True)
+            if not approved_state:
+                print(f"::warning::Timed out after {timeout_s}s waiting for CAB approval on {change_id}.", flush=True)
+                return 2
+            st_tok, res_tok = http_fn(
+                "POST",
+                f"{api_url}/v1/changes/{change_id}/gate-token",
+                api_key,
+                {},
+                None,
+            )
+            if st_tok != 200 or not res_tok.get("gate_token"):
+                err = res_tok.get("error", {})
+                print(f"::error::Failed to mint gate_token after CAB approval ({st_tok}): {err.get('message')}")
+                return 1
+            decision = approved_state
+            gate_token = res_tok["gate_token"]
+            print(f"::add-mask::{gate_token}")
+            _write_github_output(
+                cfg,
+                {
+                    "change_id": change_id,
+                    "decision": decision,
+                    "risk_score": risk_score,
+                    "gate_token": gate_token,
+                    "audit_hash": audit_hash,
+                },
+            )
+            print(f"CAB APPROVED {change_id}! Fresh gate_token issued — resuming deployment.", flush=True)
         if decision == "REJECTED" or not gate_token:
             print(f"::error::Change {change_id} was REJECTED by ChangeGate policy controls.")
             return 1
