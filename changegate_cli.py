@@ -218,7 +218,7 @@ def run_cli(env: dict[str, str] | None = None, http_fn: HttpFn = default_http_ca
         _write_step_summary(
             cfg,
             (
-                "### ChangeGate ITIL 4 Compliance Gate\n\n"
+                "### ChangeGate Release & Compliance Gate\n\n"
                 "| Field | Value |\n| :--- | :--- |\n"
                 f"| **Change ID** | `{change_id}` |\n"
                 f"| **Decision** | `{decision}` |\n"
