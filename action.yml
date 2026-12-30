@@ -129,6 +129,18 @@ inputs:
     description: "Target cluster or cloud region"
     required: false
     default: "asia-southeast1"
+  wait_for_approval:
+    description: "When true, pause and poll ChangeGate Console until a CAB approver approves or rejects"
+    required: false
+    default: "false"
+  approval_timeout_seconds:
+    description: "Maximum seconds to wait for CAB approval when wait_for_approval is true"
+    required: false
+    default: "600"
+  approval_poll_interval_seconds:
+    description: "Polling interval in seconds while waiting for CAB approval"
+    required: false
+    default: "5"
 
 outputs:
   change_id:
@@ -185,4 +197,7 @@ runs:
         INPUT_GATE_TOKEN: ${{ inputs.gate_token }}
         INPUT_DEPLOYMENT_STATUS: ${{ inputs.deployment_status }}
         INPUT_CLUSTER_OR_REGION: ${{ inputs.cluster_or_region }}
+        INPUT_WAIT_FOR_APPROVAL: ${{ inputs.wait_for_approval }}
+        INPUT_APPROVAL_TIMEOUT_SECONDS: ${{ inputs.approval_timeout_seconds }}
+        INPUT_APPROVAL_POLL_INTERVAL_SECONDS: ${{ inputs.approval_poll_interval_seconds }}
       run: python3 "${{ github.action_path }}/changegate_cli.py"
