@@ -117,6 +117,9 @@ def build_create_payload(env: dict[str, str]) -> dict[str, Any]:
     ticket_id = (env.get("INPUT_TICKET_ID") or "").strip()
     if ticket_id:
         payload["ticket_id"] = ticket_id
+    asset_id = (env.get("INPUT_ASSET_ID") or "").strip()
+    if asset_id:
+        payload["asset_id"] = asset_id
     emg_reason = (env.get("INPUT_EMERGENCY_REASON") or "").strip()
     if emg_reason:
         payload["emergency_reason"] = emg_reason
@@ -151,7 +154,7 @@ def _write_step_summary(env: dict[str, str], markdown: str) -> None:
 
 def run_cli(env: dict[str, str] | None = None, http_fn: HttpFn = default_http_call) -> int:
     cfg = dict(os.environ if env is None else env)
-    api_url = cfg.get("INPUT_API_URL", "https://api.changegate.dev").rstrip("/")
+    api_url = cfg.get("INPUT_API_URL", "https://api.usechangegate.com").rstrip("/")
     api_key = cfg.get("INPUT_API_KEY", "").strip()
     mode = cfg.get("INPUT_MODE", "gate").strip()
 

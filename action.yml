@@ -9,7 +9,7 @@ inputs:
   api_url:
     description: "ChangeGate API base URL"
     required: false
-    default: "https://api.changegate.dev"
+    default: "https://api.usechangegate.com"
   api_key:
     description: "ChangeGate pipeline X-API-Key secret"
     required: true
@@ -33,6 +33,10 @@ inputs:
     description: "Primary service / Configuration Item identifier"
     required: false
     default: "svc_app"
+  asset_id:
+    description: "Optional registered AI Asset identifier (ast_...) to bind this release to ISO 42001 governance"
+    required: false
+    default: ""
   affected_services:
     description: "Comma-separated list of services in the blast radius"
     required: false
@@ -173,6 +177,7 @@ runs:
         INPUT_CHANGE_TYPE: ${{ inputs.change_type }}
         INPUT_ENVIRONMENT: ${{ inputs.environment }}
         INPUT_SERVICE_ID: ${{ inputs.service_id }}
+        INPUT_ASSET_ID: ${{ inputs.asset_id }}
         INPUT_AFFECTED_SERVICES: ${{ inputs.affected_services }}
         INPUT_LINKED_INCIDENT_ID: ${{ inputs.linked_incident_id }}
         INPUT_TICKET_ID: ${{ inputs.ticket_id }}
