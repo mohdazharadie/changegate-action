@@ -316,9 +316,27 @@ def run_cli(env: dict[str, str] | None = None, http_fn: HttpFn = default_http_ca
         change_id = cfg.get("INPUT_CHANGE_ID", "").strip()
         gate_token = cfg.get("INPUT_GATE_TOKEN", "").strip()
         dep_status = cfg.get("INPUT_DEPLOYMENT_STATUS", "succeeded").strip()
-        if not change_id or not gate_token:
-            print("::error::record-deployment requires change_id and gate_token inputs.")
+        if not change_id:
+            print("::error::record-deployment requires change_id input.")
             return 1
+        if not gate_token:
+            # GitHub Actions strips ::add-mask:: secrets from cross-job outputs.
+            # Mint a fresh short-lived gate_token for an already-approved change_id.
+            st_tok, res_tok = http_fn(
+                "POST",
+                f"{api_url}/v1/changes/{change_id}/gate-token",
+                api_key,
+                {},
+                None,
+            )
+            if st_tok != 200 or not res_tok.get("gate_token"):
+                err = res_tok.get("error", {})
+                print(
+                    f"::error::record-deployment could not obtain gate_token for {change_id} "
+                    f"({st_tok} {err.get('code')}): {err.get('message')}"
+                )
+                return 1
+            gate_token = res_tok["gate_token"]
         print(f"::add-mask::{gate_token}")
         server_url = cfg.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
         repo = cfg.get("GITHUB_REPOSITORY", "org/repository")
