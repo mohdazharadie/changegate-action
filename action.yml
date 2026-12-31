@@ -65,6 +65,34 @@ inputs:
     description: "Number of critical vulnerabilities reported by security scanner"
     required: false
     default: "0"
+  security_scan_high_vulns:
+    description: "Optional number of high vulnerabilities reported by security scanner"
+    required: false
+    default: ""
+  security_scan_medium_vulns:
+    description: "Optional number of medium vulnerabilities reported by security scanner"
+    required: false
+    default: ""
+  security_scan_low_vulns:
+    description: "Optional number of low vulnerabilities reported by security scanner"
+    required: false
+    default: ""
+  security_scan_top_findings:
+    description: "Optional JSON array (max 5) of top security findings ({cve_id, severity, package, fixed_version, title})"
+    required: false
+    default: ""
+  security_scan_report_sha256:
+    description: "Optional lowercase 64-char SHA-256 hex digest of the raw SARIF report"
+    required: false
+    default: ""
+  security_scan_evidence_url:
+    description: "Optional HTTPS link to scanner report or CI run"
+    required: false
+    default: ""
+  security_scan_json:
+    description: "Optional path to parsed security_scan.json (or inline JSON) from scripts/parse_sarif.py"
+    required: false
+    default: ""
   author_id:
     description: "Immutable author user ID (defaults to GITHUB_ACTOR)"
     required: false
@@ -185,6 +213,13 @@ runs:
         INPUT_SECURITY_SCAN_TOOL: ${{ inputs.security_scan_tool }}
         INPUT_SECURITY_SCAN_PASSED: ${{ inputs.security_scan_passed }}
         INPUT_SECURITY_SCAN_CRITICAL_VULNS: ${{ inputs.security_scan_critical_vulns }}
+        INPUT_SECURITY_SCAN_HIGH_VULNS: ${{ inputs.security_scan_high_vulns }}
+        INPUT_SECURITY_SCAN_MEDIUM_VULNS: ${{ inputs.security_scan_medium_vulns }}
+        INPUT_SECURITY_SCAN_LOW_VULNS: ${{ inputs.security_scan_low_vulns }}
+        INPUT_SECURITY_SCAN_TOP_FINDINGS: ${{ inputs.security_scan_top_findings }}
+        INPUT_SECURITY_SCAN_REPORT_SHA256: ${{ inputs.security_scan_report_sha256 }}
+        INPUT_SECURITY_SCAN_EVIDENCE_URL: ${{ inputs.security_scan_evidence_url }}
+        INPUT_SECURITY_SCAN_JSON: ${{ inputs.security_scan_json }}
         INPUT_AUTHOR_ID: ${{ inputs.author_id }}
         INPUT_AUTHOR_EMAIL: ${{ inputs.author_email }}
         INPUT_PR_REVIEWERS: ${{ inputs.pr_reviewers }}

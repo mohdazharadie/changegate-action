@@ -123,14 +123,42 @@ def build_create_payload(env: dict[str, str]) -> dict[str, Any]:
     emg_reason = (env.get("INPUT_EMERGENCY_REASON") or "").strip()
     if emg_reason:
         payload["emergency_reason"] = emg_reason
-    scan_tool = (env.get("INPUT_SECURITY_SCAN_TOOL") or "").strip()
-    if scan_tool:
-        payload["security_scan"] = {
-            "tool": scan_tool,
-            "passed": _bool_val(env.get("INPUT_SECURITY_SCAN_PASSED"), True),
-            "critical_vulns": int(env.get("INPUT_SECURITY_SCAN_CRITICAL_VULNS", "0") or 0),
-            "evidence_url": run_url,
-        }
+    scan_json_raw = (env.get("INPUT_SECURITY_SCAN_JSON") or "").strip()
+    if scan_json_raw:
+        if os.path.isfile(scan_json_raw):
+            with open(scan_json_raw, "r", encoding="utf-8") as fh:
+                scan_obj = json.load(fh)
+        else:
+            scan_obj = json.loads(scan_json_raw)
+        if isinstance(scan_obj, dict):
+            scan_obj.setdefault("evidence_url", run_url)
+            payload["security_scan"] = scan_obj
+    else:
+        scan_tool = (env.get("INPUT_SECURITY_SCAN_TOOL") or "").strip()
+        if scan_tool:
+            scan_obj = {
+                "tool": scan_tool,
+                "passed": _bool_val(env.get("INPUT_SECURITY_SCAN_PASSED"), True),
+                "critical_vulns": int(env.get("INPUT_SECURITY_SCAN_CRITICAL_VULNS", "0") or 0),
+                "evidence_url": (env.get("INPUT_SECURITY_SCAN_EVIDENCE_URL") or "").strip() or run_url,
+            }
+            for env_key, field_key in (
+                ("INPUT_SECURITY_SCAN_HIGH_VULNS", "high_vulns"),
+                ("INPUT_SECURITY_SCAN_MEDIUM_VULNS", "medium_vulns"),
+                ("INPUT_SECURITY_SCAN_LOW_VULNS", "low_vulns"),
+            ):
+                raw_n = (env.get(env_key) or "").strip()
+                if raw_n != "":
+                    scan_obj[field_key] = int(raw_n)
+            report_sha = (env.get("INPUT_SECURITY_SCAN_REPORT_SHA256") or "").strip().lower()
+            if report_sha:
+                scan_obj["report_sha256"] = report_sha
+            top_raw = (env.get("INPUT_SECURITY_SCAN_TOP_FINDINGS") or "").strip()
+            if top_raw:
+                parsed_top = json.loads(top_raw)
+                if isinstance(parsed_top, list):
+                    scan_obj["top_findings"] = parsed_top[:5]
+            payload["security_scan"] = scan_obj
     return payload
 
 
